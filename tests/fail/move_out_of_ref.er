@@ -1,0 +1,7 @@
+# error: Cannot move a value out of a reference
+def main() -> int {
+    string a = "hi";
+    &string r = &a;
+    string b = *r;
+    return 0;
+}

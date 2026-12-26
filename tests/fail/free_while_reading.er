@@ -1,0 +1,11 @@
+# error: borrowed in the same expression
+def change(&mut string s) -> string {
+    *s = "something new";
+    return "x";
+}
+
+def main() -> int {
+    string s = "old";
+    println(s + change(&mut s));
+    return 0;
+}

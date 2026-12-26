@@ -1,0 +1,9 @@
+# error: Use of moved variable a
+def main() -> int {
+    int x = 1;
+    &mut int a = &mut x;
+    &mut int b = a;
+    *b = 2;
+    *a = 3;
+    return 0;
+}

@@ -1,0 +1,54 @@
+# expect: 2
+# expect: 10
+# expect: 24
+# expect: 0 2 4 
+# expect: 6
+def compare(int x, int y) -> int {
+    if (x == y) {
+        return 1;
+    } else if (x > y) {
+        return 2;
+    } else {
+        return 3;
+    }
+}
+
+def factorial(int n) -> int {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+def main() -> int {
+    println(compare(2, 1));
+
+    int sum = 0;
+    for (int i = 0; i < 5; i++) {
+        sum += i;
+    }
+    println(sum);
+    println(factorial(4));
+
+    for (int i = 0; true; i++) {
+        if (i % 2 == 1) {
+            continue;
+        }
+        if (i > 5) {
+            break;
+        }
+        print(i);
+        print(' ');
+    }
+    println("");
+
+    int n = 0;
+    while (true) {
+        n++;
+        if (n > 5) {
+            break;
+        }
+    }
+    println(n);
+    return 0;
+}

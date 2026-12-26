@@ -23,6 +23,9 @@ private:
 
     Token consume(Kind t_expected, const std::string& t_msg);
 
+    bool startsType();
+    Type parseType();
+
     Item* parseItem();
     FunctionDef* parseFunction();
     ExternDecl* parseExtern();
@@ -32,6 +35,7 @@ private:
     IfStmt* parseIf();
     WhileStmt* parseWhile();
     ForStmt* parseFor();
+    VarDeclStmt* parseVarDecl();
 
     Expression* parseExpression();
     Expression* parseLogicalOr();

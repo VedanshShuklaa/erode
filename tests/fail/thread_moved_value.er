@@ -1,0 +1,9 @@
+# error: Use of moved variable numbers
+def work(int[] numbers) {}
+
+def main() -> int {
+    int[] numbers = [1, 2];
+    thread t = spawn work(numbers);
+    println(len(numbers));
+    return 0;
+}

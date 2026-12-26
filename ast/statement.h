@@ -11,12 +11,13 @@ struct ExprStmt : Statement {
 };
 
 struct VarDeclStmt : Statement {
-    TypeKind kind;
+    Type type;
     std::string name;
     Expression* initializer;
+    int id = 0;
 
-    VarDeclStmt(TypeKind t_kind, std::string t_name, Expression* t_initializer)
-        : kind(t_kind), name(t_name), initializer(t_initializer) {}
+    VarDeclStmt(Type t_type, std::string t_name, Expression* t_initializer)
+        : type(t_type), name(t_name), initializer(t_initializer) {}
 };
 
 struct BlockStmt : Statement {

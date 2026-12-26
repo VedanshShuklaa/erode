@@ -1,0 +1,9 @@
+# error: Use of moved variable t
+def work() {}
+
+def main() -> int {
+    thread t = spawn work();
+    join(t);
+    join(t);
+    return 0;
+}

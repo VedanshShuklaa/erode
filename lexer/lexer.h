@@ -14,6 +14,7 @@ public:
 private:
     const char* cur;
     const char* end;
+    int line = 1;
 
     std::vector<Token> tokens;
     size_t current_token_index = 0;
@@ -25,6 +26,8 @@ private:
     Token lex_separator();
     Token lex_string();
     Token lex_char();
+    Token lex_lifetime();
+    char lex_escape();
     Token lex_eof();
 
     [[noreturn]] void error(const std::string& t_msg);

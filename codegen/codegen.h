@@ -16,16 +16,31 @@
 #include <string>
 #include <memory>
 
+struct Variable {
+    llvm::AllocaInst* alloca;
+    Type type;
+};
+
+struct LoopBlocks {
+    llvm::BasicBlock* breakBlock;
+    llvm::BasicBlock* continueBlock;
+    size_t scopeDepth;
+};
+
 class CodeGen {
     std::unique_ptr<llvm::LLVMContext> context;
     std::unique_ptr<llvm::IRBuilder<>> builder;
     std::unique_ptr<llvm::Module> module;
 
-    std::vector<std::map<std::string, llvm::AllocaInst*>> namedValues;
+    std::vector<std::map<std::string, Variable>> namedValues;
+    std::vector<LoopBlocks> loops;
+    std::map<std::string, ExternDecl*> externs;
 
     llvm::Function* currentFunction; 
 
-    llvm::Type* getLLVMType(TypeKind type);
+    llvm::Type* getLLVMType(const Type& type);
+    llvm::Value* getElementSize(const Type& type);
+    llvm::Value* callRuntime(const std::string& name, llvm::Type* returnType, std::vector<llvm::Value*> args);
 
     llvm::AllocaInst* createEntryBlockAlloca(llvm::Function* func, 
                                              const std::string& varName, 
@@ -33,6 +48,8 @@ class CodeGen {
 
     // Code generation methods for each AST node type
     void generateProgram(Program* program);
+    void generateGlobal(VarDeclStmt* varDecl);
+    llvm::Function* declareFunction(FunctionDef* func);
     llvm::Function* generateFunction(FunctionDef* func);
     llvm::Function* generateExtern(ExternDecl* ext);
     void generateStatement(Statement* stmt);
@@ -42,6 +59,7 @@ class CodeGen {
     // Specific statement generators
     void generateVarDecl(VarDeclStmt* stmt);
     void generateReturn(ReturnStmt* stmt);
+    void generateDiscarded(Expression* expr);
     void generateIf(IfStmt* stmt);
     void generateWhile(WhileStmt* stmt);
     void generateFor(ForStmt* stmt);
@@ -52,11 +70,26 @@ class CodeGen {
     llvm::Value* generateCallExpr(CallExpr* expr);
     llvm::Value* generateAssignExpr(AssignExpr* expr);
     llvm::Value* generateIdentifier(IdentifierExpr* expr);
+    llvm::Value* generateLogical(BinaryExpr* expr);
+    llvm::Value* generateStringExpr(BinaryExpr* expr);
+    llvm::Value* generateOperation(Operator op, llvm::Value* left, llvm::Value* right);
+    llvm::Value* generateBuiltin(CallExpr* expr);
+    llvm::Value* generateSpawn(SpawnExpr* expr);
+    llvm::Value* generateArray(ArrayExpr* expr);
+    llvm::Value* generateIndex(IndexExpr* expr);
+
+    // Ownership
+    llvm::Value* generateAddress(Expression* place);
+    llvm::Value* generateMove(Expression* expr);
+    llvm::Value* generateLook(Expression* expr);
+    void generateDrop(const Type& type, llvm::Value* value);
+    void dropTemporary(Expression* expr, llvm::Value* value);
+    void dropScopes(size_t depth);
 
     // Scope management
     void pushScope();
     void popScope();
-    llvm::AllocaInst* findVariable(const std::string& name);
+    Variable* findVariable(const std::string& name);
 
 public:
     CodeGen();

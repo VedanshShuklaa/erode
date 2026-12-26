@@ -1,0 +1,8 @@
+# error: Cannot borrow numbers while it is borrowed by first
+def main() -> int {
+    int[] numbers = [1, 2, 3];
+    &int first = &numbers[0];
+    push(&mut numbers, 4);
+    println(first);
+    return 0;
+}

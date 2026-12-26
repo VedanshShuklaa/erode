@@ -1,0 +1,52 @@
+# expect: got one
+# expect: second
+# expect: third
+# expect: made
+# expect: kept kept
+# expect: self
+def take(string s) {
+    println(s);
+}
+
+def make() -> string {
+    string s = "made";
+    return s;
+}
+
+def pass_on(string s) -> string {
+    return s;
+}
+
+def maybe(bool move_it) -> int {
+    string s = "third";
+    if (move_it) {
+        take(s);
+        return 1;
+    }
+    return 0;
+}
+
+def main() -> int {
+    string a = "got one";
+    take(a);
+    a = "second";
+    string b = a;
+    println(b);
+    maybe(true);
+    maybe(false);
+    println(make());
+
+    string c = pass_on("kept");
+    string d = clone(c);
+    println(c + " " + d);
+
+    string e = "self";
+    e = e;
+    println(e);
+
+    string late;
+    if (len(d) > 100) {
+        late = "long";
+    }
+    return 0;
+}

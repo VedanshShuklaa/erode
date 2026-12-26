@@ -1,0 +1,15 @@
+# error: inner does not live long enough
+def longest(&'a string x, &'a string y) -> &'a string {
+    return x;
+}
+
+def main() -> int {
+    string outer = "outer";
+    &string r;
+    {
+        string inner = "inner";
+        r = longest(&outer, &inner);
+    }
+    println(r);
+    return 0;
+}

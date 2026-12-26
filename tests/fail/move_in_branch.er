@@ -1,0 +1,11 @@
+# error: Use of moved variable a
+def take(string s) {}
+
+def main() -> int {
+    string a = "hi";
+    if (len(a) == 2) {
+        take(a);
+    }
+    println(a);
+    return 0;
+}

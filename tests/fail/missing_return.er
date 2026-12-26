@@ -1,0 +1,8 @@
+# error: does not return a value on every path
+def f(int x) -> string {
+    if (x > 0) {
+        return "positive";
+    }
+}
+
+def main() -> int { return 0; }

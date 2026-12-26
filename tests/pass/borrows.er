@@ -1,0 +1,41 @@
+# expect: 6
+# expect: 7
+# expect: bob
+# expect: bob smith
+# expect: 9
+# expect: 10
+def add_one(&mut int n) {
+    *n = *n + 1;
+}
+
+def rename(&mut string name) {
+    *name += " smith";
+}
+
+def show(&string name) {
+    println(name);
+}
+
+def main() -> int {
+    int x = 5;
+    &mut int r = &mut x;
+    *r += 1;
+    println(x);
+    add_one(&mut x);
+    println(x);
+
+    string name = "bob";
+    show(&name);
+    rename(&mut name);
+    show(&name);
+
+    &mut int a = &mut x;
+    add_one(a);
+    add_one(a);
+    &mut int b = a;
+    println(*b);
+    &int c = b;
+    x = *c + 1;
+    println(x);
+    return 0;
+}

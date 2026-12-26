@@ -14,7 +14,7 @@
 
 
 [[noreturn]] void Parser::error(const std::string& message) {
-    std::cerr << "Parse error: " << message << std::endl;
+    std::cerr << "Parse error: line " << lexer.current().line << ": " << message << std::endl;
     exit(1);
 }
 
@@ -37,16 +37,55 @@ std::unique_ptr<Program> Parser::parseProgram() {
     return program;
 }
 
+bool Parser::startsType() {
+    if (isType(lexer.current().kind))
+        return true;
+    return lexer.current().kind == Kind::tok_operator &&
+        std::get<Operator>(lexer.current().value) == Operator::And;
+}
+
+// Type ::= ('&' LIFETIME? 'mut'?)? BaseType ('[' ']')?
+Type Parser::parseType() {
+    Type type;
+    if (lexer.current().kind == Kind::tok_operator) {
+        lexer.next();
+        type.isRef = true;
+        if (lexer.current().kind == Kind::tok_lifetime) {
+            type.lifetime = std::get<std::string>(lexer.current().value);
+            lexer.next();
+        }
+        if (lexer.current().kind == Kind::tok_mut) {
+            type.isMut = true;
+            lexer.next();
+        }
+    }
+    if (!isType(lexer.current().kind)) {
+        error("Expected a type");
+    }
+    type.kind = getTypeKind(lexer.current().kind);
+    lexer.next();
+    if (lexer.current().kind == Kind::tok_lbracket) {
+        lexer.next();
+        consume(Kind::tok_rbracket, "Expected ']' in array type");
+        type.isArray = true;
+    }
+    return type;
+}
+
 Item* Parser::parseItem() {
+    int line = lexer.current().line;
+    Item* item = nullptr;
     if (lexer.current().kind == Kind::tok_def) {
         consume(Kind::tok_def, "Expected 'def' keyword");
-        return parseFunction();
-    }
-    if (lexer.current().kind == Kind::tok_extern) {
+        item = parseFunction();
+    } else if (lexer.current().kind == Kind::tok_extern) {
         consume(Kind::tok_extern, "Expected 'extern' keyword");
-        return parseExtern();
+        item = parseExtern();
+    } else {
+        item = parseStatement();
     }
-    return parseStatement();
+    item->line = line;
+    return item;
 }
 
 FunctionDef* Parser::parseFunction() {
@@ -56,16 +95,15 @@ FunctionDef* Parser::parseFunction() {
     token = lexer.current();
     std::vector<Param> params;
     while (token.kind != Kind::tok_rparen) {
-        if (isType(token.kind)) {
-            TypeKind type = getTypeKind(token.kind);
-            lexer.next();
+        if (startsType()) {
+            Type type = parseType();
             token = lexer.current();
             
             if (token.kind != Kind::tok_identifier) {
                 error("Expected identifier after type in function parameter");
             }
             std::string paramName = std::get<std::string>(token.value);
-            params.push_back({type, paramName});
+            params.push_back({type, paramName, 0});
             
             lexer.next();
             token = lexer.current();
@@ -82,17 +120,14 @@ FunctionDef* Parser::parseFunction() {
     }
     consume(Kind::tok_rparen, "Expected ')' after function parameters");
 
-    TypeKind returnType = TypeKind::VOID;
+    Type returnType = TypeKind::VOID;
 
     if (lexer.current().kind == Kind::tok_arrow) {
         lexer.next();
-        token = lexer.current();
-        if (!isType(token.kind)) {
+        if (!startsType()) {
             error("Expected type after '->' in function return type");
         }
-        returnType = getTypeKind(token.kind);
-        lexer.next();
-        token = lexer.current();
+        returnType = parseType();
     }
 
     consume(Kind::tok_lbrace, "Expected '{' after function parameters");
@@ -108,17 +143,19 @@ BlockStmt* Parser::parseBlock() {
     BlockStmt* block = new BlockStmt();
     
     while (lexer.current().kind != Kind::tok_rbrace) {
-        block->statements.push_back(parseStatement());
+        int line = lexer.current().line;
+        Statement* stmt = parseStatement();
+        stmt->line = line;
+        block->statements.push_back(stmt);
     }
     
     return block;
 }
 
 ExternDecl* Parser::parseExtern() {
-    TypeKind returnType = TypeKind::VOID;
-    if (isType(lexer.current().kind)) {
-        returnType = getTypeKind(lexer.current().kind);
-        lexer.next();
+    Type returnType = TypeKind::VOID;
+    if (startsType()) {
+        returnType = parseType();
     }
     Token token = consume(Kind::tok_identifier, "Expected identifier after extern");
     std::string name = std::get<std::string>(token.value);
@@ -129,16 +166,15 @@ ExternDecl* Parser::parseExtern() {
     std::vector<Param> params = {};
     
     while (token.kind != Kind::tok_rparen) {
-        if (isType(token.kind)) {
-            TypeKind type = getTypeKind(token.kind);
-            lexer.next();
+        if (startsType()) {
+            Type type = parseType();
             token = lexer.current();
             
             if (token.kind != Kind::tok_identifier) {
                 error("Expected identifier after type in extern parameter");
             }
             std::string paramName = std::get<std::string>(token.value);
-            params.push_back({type, paramName});
+            params.push_back({type, paramName, 0});
             
             lexer.next();
             token = lexer.current();
@@ -202,17 +238,8 @@ ForStmt* Parser::parseFor() {
     // Parse initializer
     Statement* init = nullptr;
     if (lexer.current().kind != Kind::tok_semicolon) {
-        if (isType(lexer.current().kind)) {
-            TypeKind type = getTypeKind(lexer.current().kind);
-            lexer.next();
-            Token nameTok = consume(Kind::tok_identifier, "Expected identifier in for init");
-            Expression* initExpr = nullptr;
-            if (lexer.current().kind == Kind::tok_operator &&
-                std::get<Operator>(lexer.current().value) == Operator::Equal) {
-                lexer.next();
-                initExpr = parseExpression();
-            }
-            init = new VarDeclStmt(type, std::get<std::string>(nameTok.value), initExpr);
+        if (startsType()) {
+            init = parseVarDecl();
         } else {
             Expression* expr = parseExpression();
             init = new ExprStmt(expr);
@@ -241,6 +268,18 @@ ForStmt* Parser::parseFor() {
     return new ForStmt(init, condition, increment, body);
 }
 
+VarDeclStmt* Parser::parseVarDecl() {
+    Type type = parseType();
+    Token nameTok = consume(Kind::tok_identifier, "Expected identifier in variable declaration");
+    Expression* init = nullptr;
+    if (lexer.current().kind == Kind::tok_operator &&
+        std::get<Operator>(lexer.current().value) == Operator::Equal) {
+        lexer.next();
+        init = parseExpression();
+    }
+    return new VarDeclStmt(type, std::get<std::string>(nameTok.value), init);
+}
+
 Statement* Parser::parseStatement() {
     if (lexer.current().kind == Kind::tok_if) {
         consume(Kind::tok_if, "Expected 'if'");
@@ -267,18 +306,28 @@ Statement* Parser::parseStatement() {
         return new ReturnStmt(value);
     }
 
-    if (isType(lexer.current().kind)) {
-        TypeKind type = getTypeKind(lexer.current().kind);
-        lexer.next();
-        Token nameTok = consume(Kind::tok_identifier, "Expected identifier");
-        Expression* init = nullptr;
-        if (lexer.current().kind == Kind::tok_operator &&
-            std::get<Operator>(lexer.current().value) == Operator::Equal) {
-            lexer.next();
-            init = parseExpression();
-        }
+    if (lexer.current().kind == Kind::tok_break) {
+        consume(Kind::tok_break, "Expected 'break'");
         consume(Kind::tok_semicolon, "Expected ';'");
-        auto* stmt = new VarDeclStmt(type, std::get<std::string>(nameTok.value), init);
+        return new BreakStmt();
+    }
+
+    if (lexer.current().kind == Kind::tok_continue) {
+        consume(Kind::tok_continue, "Expected 'continue'");
+        consume(Kind::tok_semicolon, "Expected ';'");
+        return new ContinueStmt();
+    }
+
+    if (lexer.current().kind == Kind::tok_lbrace) {
+        consume(Kind::tok_lbrace, "Expected '{'");
+        BlockStmt* block = parseBlock();
+        consume(Kind::tok_rbrace, "Expected '}' to close block");
+        return block;
+    }
+
+    if (startsType()) {
+        VarDeclStmt* stmt = parseVarDecl();
+        consume(Kind::tok_semicolon, "Expected ';'");
         return stmt;
     }
 
@@ -295,15 +344,15 @@ Expression* Parser::parseExpression() {
 Expression* Parser::parseAssignment() {
     Expression* left = parseLogicalOr();
     
-    if (lexer.current().kind == Kind::tok_operator &&
-        std::get<Operator>(lexer.current().value) == Operator::Equal) {
-        lexer.next();
-        Expression* right = parseAssignment(); // right-associative
-        
-        if (auto* ident = dynamic_cast<IdentifierExpr*>(left)) {
-            return new AssignExpr(ident->name, right);
-        } else {
-            error("Left side of assignment must be a variable");
+    if (lexer.current().kind == Kind::tok_operator) {
+        Operator op = std::get<Operator>(lexer.current().value);
+        if (op == Operator::Equal || op == Operator::PlusEqual || op == Operator::MinusEqual) {
+            if (!isPlace(left)) {
+                error("Left side of assignment must be a variable");
+            }
+            lexer.next();
+            Expression* right = parseAssignment(); // right-associative
+            return new AssignExpr(op, left, right);
         }
     }
     
@@ -376,7 +425,7 @@ Expression* Parser::parseMultiplicative() {
     Expression* left = parseUnary();
     while (lexer.current().kind == Kind::tok_operator) {
         Operator op = std::get<Operator>(lexer.current().value);
-        if (op != Operator::Multiply && op != Operator::Divide)
+        if (op != Operator::Multiply && op != Operator::Divide && op != Operator::Modulo)
             break;
         lexer.next();
         Expression* right = parseUnary();
@@ -393,28 +442,82 @@ Expression* Parser::parseUnary() {
             Expression* operand = parseUnary();
             return new UnaryExpr(op, operand);
         }
+        if (op == Operator::PlusPlus || op == Operator::MinusMinus) {
+            lexer.next();
+            Expression* operand = parseUnary();
+            if (!isPlace(operand)) {
+                error("Can only increment or decrement a variable");
+            }
+            return new UnaryExpr(op, operand);
+        }
+        if (op == Operator::And) {
+            lexer.next();
+            bool isMut = false;
+            if (lexer.current().kind == Kind::tok_mut) {
+                lexer.next();
+                isMut = true;
+            }
+            Expression* target = parseUnary();
+            if (!isPlace(target)) {
+                error("Can only borrow a variable");
+            }
+            return new BorrowExpr(target, isMut);
+        }
+        if (op == Operator::Multiply) {
+            lexer.next();
+            return new DerefExpr(parseUnary());
+        }
+    }
+    if (lexer.current().kind == Kind::tok_spawn) {
+        lexer.next();
+        if (auto* call = dynamic_cast<CallExpr*>(parsePostfix())) {
+            return new SpawnExpr(call);
+        } else {
+            error("Expected function call after 'spawn'");
+        }
     }
     return parsePostfix();
 }
 
 Expression* Parser::parsePostfix() {
     Expression* expr = parsePrimary();
-    while (lexer.current().kind == Kind::tok_lparen) {
-        lexer.next();
-        std::vector<Expression*> args;
-        while (lexer.current().kind != Kind::tok_rparen) {
-            args.push_back(parseExpression());
-            if (lexer.current().kind == Kind::tok_comma) {
-                lexer.next();
-            } else if (lexer.current().kind != Kind::tok_rparen) {
-                error("Expected ',' or ')' in function call");
+    while (true) {
+        if (lexer.current().kind == Kind::tok_lparen) {
+            lexer.next();
+            std::vector<Expression*> args;
+            while (lexer.current().kind != Kind::tok_rparen) {
+                args.push_back(parseExpression());
+                if (lexer.current().kind == Kind::tok_comma) {
+                    lexer.next();
+                } else if (lexer.current().kind != Kind::tok_rparen) {
+                    error("Expected ',' or ')' in function call");
+                }
             }
-        }
-        consume(Kind::tok_rparen, "Expected ')' after function arguments");
-        if (auto* ident = dynamic_cast<IdentifierExpr*>(expr)) {
-            expr = new CallExpr(ident->name, args);
+            consume(Kind::tok_rparen, "Expected ')' after function arguments");
+            if (auto* ident = dynamic_cast<IdentifierExpr*>(expr)) {
+                expr = new CallExpr(ident->name, args);
+            } else {
+                error("Can only call identifiers");
+            }
+        } else if (lexer.current().kind == Kind::tok_lbracket) {
+            lexer.next();
+            Expression* index = parseExpression();
+            consume(Kind::tok_rbracket, "Expected ']' after index");
+            if (!dynamic_cast<IdentifierExpr*>(expr)) {
+                error("Can only index variables");
+            }
+            expr = new IndexExpr(expr, index);
+        } else if (lexer.current().kind == Kind::tok_operator) {
+            Operator op = std::get<Operator>(lexer.current().value);
+            if (op != Operator::PlusPlus && op != Operator::MinusMinus)
+                break;
+            if (!isPlace(expr)) {
+                error("Can only increment or decrement a variable");
+            }
+            lexer.next();
+            expr = new UnaryExpr(op, expr, true);
         } else {
-            error("Can only call identifiers");
+            break;
         }
     }
     return expr;
@@ -450,6 +553,19 @@ Expression* Parser::parsePrimary() {
         Expression* expr = parseExpression();
         consume(Kind::tok_rparen, "Expected ')' after expression");
         return expr;
+    } else if (lexer.current().kind == Kind::tok_lbracket) {
+        lexer.next();
+        std::vector<Expression*> elements;
+        while (lexer.current().kind != Kind::tok_rbracket) {
+            elements.push_back(parseExpression());
+            if (lexer.current().kind == Kind::tok_comma) {
+                lexer.next();
+            } else if (lexer.current().kind != Kind::tok_rbracket) {
+                error("Expected ',' or ']' in array");
+            }
+        }
+        consume(Kind::tok_rbracket, "Expected ']' after array elements");
+        return new ArrayExpr(elements);
     }
     error("Unexpected token in expression");
 }
@@ -519,8 +635,37 @@ void printExpr(Expression* expr, int depth) {
     }
     else if (auto* e = dynamic_cast<AssignExpr*>(expr)) {
         indent(depth);
-        std::cout << "AssignExpr " << e->name << "\n";
+        std::cout << "AssignExpr " << to_string(e->op) << "\n";
+        printExpr(e->target, depth + 1);
         printExpr(e->value, depth + 1);
+    }
+    else if (auto* e = dynamic_cast<SpawnExpr*>(expr)) {
+        indent(depth);
+        std::cout << "SpawnExpr\n";
+        printExpr(e->call, depth + 1);
+    }
+    else if (auto* e = dynamic_cast<ArrayExpr*>(expr)) {
+        indent(depth);
+        std::cout << "ArrayExpr\n";
+        for (auto* element : e->elements) {
+            printExpr(element, depth + 1);
+        }
+    }
+    else if (auto* e = dynamic_cast<IndexExpr*>(expr)) {
+        indent(depth);
+        std::cout << "IndexExpr\n";
+        printExpr(e->target, depth + 1);
+        printExpr(e->index, depth + 1);
+    }
+    else if (auto* e = dynamic_cast<BorrowExpr*>(expr)) {
+        indent(depth);
+        std::cout << "BorrowExpr " << (e->isMut ? "&mut" : "&") << "\n";
+        printExpr(e->target, depth + 1);
+    }
+    else if (auto* e = dynamic_cast<DerefExpr*>(expr)) {
+        indent(depth);
+        std::cout << "DerefExpr\n";
+        printExpr(e->target, depth + 1);
     }
     else {
         indent(depth);
@@ -547,7 +692,7 @@ void printStmt(Statement* stmt, int depth) {
     if (auto* s = dynamic_cast<VarDeclStmt*>(stmt)) {
         indent(depth);
         std::cout << "VarDecl "
-                  << type_to_string(s->kind)
+                  << type_to_string(s->type)
                   << " "
                   << s->name << "\n";
         if (s->initializer) {
@@ -630,6 +775,14 @@ void printStmt(Statement* stmt, int depth) {
         if (s->value) {
             printExpr(s->value, depth + 1);
         }
+    }
+    else if (dynamic_cast<BreakStmt*>(stmt)) {
+        indent(depth);
+        std::cout << "BreakStmt\n";
+    }
+    else if (dynamic_cast<ContinueStmt*>(stmt)) {
+        indent(depth);
+        std::cout << "ContinueStmt\n";
     }
     else {
         indent(depth);

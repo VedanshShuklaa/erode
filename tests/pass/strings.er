@@ -1,0 +1,33 @@
+# expect: hello world!
+# expect: 12
+# expect: e
+# expect: same
+# expect: apple first
+# expect: 42
+# expect: 43
+# expect: aaa
+def main() -> int {
+    string a = "hello";
+    string b = a + " " + "world";
+    b += "!";
+    println(b);
+    println(len(b));
+    println(a[1]);
+    if (a == "hel" + "lo") {
+        println("same");
+    }
+    if ("apple" < "banana") {
+        println("apple first");
+    }
+    string number = to_string(42);
+    println(number);
+    println(to_int(number) + 1);
+
+    string built = "";
+    for (int i = 0; i < 3; i++) {
+        built = built + "a";
+    }
+    println(built);
+    "never used" + "at all";
+    return 0;
+}

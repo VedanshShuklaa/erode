@@ -1,0 +1,5 @@
+# error: can only be used inside a loop
+def main() -> int {
+    break;
+    return 0;
+}

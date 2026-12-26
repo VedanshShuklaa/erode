@@ -5,25 +5,26 @@
 #include "statement.h"
 
 struct Param {
-    TypeKind type;
+    Type type;
     std::string name;
+    int id = 0;
 };
 
 struct FunctionDef : Item {
     std::string name;
     std::vector<Param> params;
     BlockStmt* body;
-    TypeKind returnType;
+    Type returnType;
 
-    FunctionDef(std::string t_name, std::vector<Param> t_params, BlockStmt* t_body, TypeKind t_returnType)
+    FunctionDef(std::string t_name, std::vector<Param> t_params, BlockStmt* t_body, Type t_returnType)
         : name(t_name), params(t_params), body(t_body), returnType(t_returnType) {}
 };
 
 struct ExternDecl : Item {
     std::string name;
     std::vector<Param> params;
-    TypeKind returnType;
+    Type returnType;
     
-    ExternDecl(std::string t_name, std::vector<Param> t_params, TypeKind t_returnType)
+    ExternDecl(std::string t_name, std::vector<Param> t_params, Type t_returnType)
         : name(t_name), params(t_params), returnType(t_returnType) {}
 };

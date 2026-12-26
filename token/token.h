@@ -32,7 +32,13 @@ enum Kind {
     tok_if,
     tok_else,
     tok_while,
-    tok_for
+    tok_for,
+    tok_break,
+    tok_continue,
+    tok_mut,
+    tok_lifetime,
+    tok_thread,
+    tok_spawn
 };
 
 enum class Operator {
@@ -42,6 +48,7 @@ enum class Operator {
     MinusMinus,
     Multiply,
     Divide,
+    Modulo,
     EqualEqual,
     NotEqual,
     Less,
@@ -70,6 +77,7 @@ struct Token {
         std::string,
         Operator
     > value;
+    int line = 0;
 };
 
 enum class TypeKind {
@@ -78,6 +86,7 @@ enum class TypeKind {
     STRING,
     BOOL,
     CHAR,
+    THREAD,
     VOID
 };
 

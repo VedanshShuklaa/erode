@@ -1,0 +1,7 @@
+# error: Use of moved variable a
+def main() -> int {
+    string a = "hi";
+    string b = a;
+    println(a);
+    return 0;
+}

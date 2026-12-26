@@ -1,0 +1,5 @@
+# error: Undefined variable x
+def main() -> int {
+    int x = x;
+    return x;
+}

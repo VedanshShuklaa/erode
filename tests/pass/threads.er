@@ -1,0 +1,37 @@
+# expect: 4950
+# expect: 14950
+# expect: from a thread
+def sum(int from, int to) -> int {
+    int total = 0;
+    for (int i = from; i < to; i++) {
+        total += i;
+    }
+    return total;
+}
+
+def total(int[] numbers) -> int {
+    int result = 0;
+    for (int i = 0; i < len(numbers); i++) {
+        result += numbers[i];
+    }
+    return result;
+}
+
+def say(string message) {
+    println(message);
+}
+
+def main() -> int {
+    thread a = spawn sum(0, 50);
+    thread b = spawn sum(50, 100);
+    println(join(a) + join(b));
+
+    int[] numbers = [];
+    for (int i = 100; i < 200; i++) {
+        push(&mut numbers, i);
+    }
+    println(join(spawn total(numbers)));
+
+    thread c = spawn say("from a thread");
+    return 0;
+}

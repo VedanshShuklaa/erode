@@ -1,0 +1,41 @@
+# expect: 3
+# expect: 60
+# expect: 5
+# expect: 40
+# expect: 0
+# expect: 9
+# expect: true
+# expect: 1.5
+def sum(&int[] numbers) -> int {
+    int total = 0;
+    for (int i = 0; i < len(numbers); i++) {
+        total += numbers[i];
+    }
+    return total;
+}
+
+def main() -> int {
+    int[] numbers = [10, 20, 30];
+    println(len(numbers));
+    println(sum(&numbers));
+    push(&mut numbers, 40);
+    push(&mut numbers, 50);
+    println(len(numbers));
+    pop(&mut numbers);
+    println(pop(&mut numbers));
+
+    int[] copy = clone(numbers);
+    copy[0] = 9;
+    numbers = [];
+    println(len(numbers));
+    println(copy[0]);
+
+    bool[] flags = [];
+    for (int i = 0; i < 100; i++) {
+        push(&mut flags, i % 2 == 0);
+    }
+    println(flags[98]);
+    float[] values = [0.5, 1.5];
+    println(values[1]);
+    return 0;
+}

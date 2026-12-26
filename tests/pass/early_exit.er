@@ -1,0 +1,39 @@
+# expect: a0 a1 a2 a3 
+# expect: found
+# expect: done
+def find(int wanted) -> string {
+    string unused = "unused";
+    for (int i = 0; i < 10; i++) {
+        string label = "item" + to_string(i);
+        if (i == wanted) {
+            string result = "found";
+            return result;
+        }
+    }
+    return "missing";
+}
+
+def main() -> int {
+    for (int i = 0; i < 10; i++) {
+        string s = "a" + to_string(i);
+        if (i == 4) {
+            string t = "leaving";
+            break;
+        }
+        print(s + " ");
+        if (i == 2) {
+            continue;
+        }
+        string after = s;
+    }
+    println("");
+    println(find(3));
+
+    string moved = "done";
+    while (true) {
+        println(moved);
+        string gone = moved;
+        break;
+    }
+    return 0;
+}

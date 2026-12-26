@@ -1,0 +1,6 @@
+# error: Missing lifetime in longest
+def longest(&string a, &string b) -> &string {
+    return a;
+}
+
+def main() -> int { return 0; }

@@ -1,0 +1,5 @@
+# error: Type mismatch in variable declaration
+def main() -> int {
+    int x = "hi";
+    return 0;
+}

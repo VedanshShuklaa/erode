@@ -1,0 +1,7 @@
+# error: Cannot change a value through a shared reference
+def main() -> int {
+    int x = 1;
+    &int r = &x;
+    *r = 2;
+    return 0;
+}

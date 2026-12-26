@@ -1,0 +1,6 @@
+# error: Use of uninitialized variable x
+def main() -> int {
+    int x;
+    println(x);
+    return 0;
+}

@@ -1,0 +1,12 @@
+# error: Cannot change x while it is borrowed by r
+def main() -> int {
+    int x = 1;
+    int y = 2;
+    &int r = &y;
+    for (int i = 0; i < 2; i++) {
+        println(r);
+        x = 5;
+        r = &x;
+    }
+    return 0;
+}

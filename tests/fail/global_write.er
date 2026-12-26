@@ -1,0 +1,7 @@
+# error: Cannot change global limit
+int limit = 5;
+
+def main() -> int {
+    limit = 6;
+    return 0;
+}

@@ -28,6 +28,7 @@ add_executable(erode
     lexer/lexer.cpp
     parser/parser.cpp
     semantics/semantic_analyzer.cpp
+    borrow/borrow_checker.cpp
     codegen/codegen.cpp
 )
 
@@ -39,6 +40,7 @@ target_include_directories(erode
         ${CMAKE_CURRENT_SOURCE_DIR}/token
         ${CMAKE_CURRENT_SOURCE_DIR}/ast
         ${CMAKE_CURRENT_SOURCE_DIR}/semantics
+        ${CMAKE_CURRENT_SOURCE_DIR}/borrow
         ${CMAKE_CURRENT_SOURCE_DIR}/codegen
 )
 

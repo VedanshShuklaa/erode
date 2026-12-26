@@ -7,9 +7,12 @@
 
 struct Symbol {
     std::string name;
-    TypeKind type;
+    Type type;
     bool isFunction = false;
-    std::vector<TypeKind> params;
+    bool isExtern = false;
+    bool isGlobal = false;
+    int id = 0;
+    std::vector<Type> params;
 };
 
 class Scope {

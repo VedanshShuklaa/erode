@@ -1,0 +1,21 @@
+# expect: true
+# expect: false
+def main() -> int {
+    println(is_even(10));
+    println(is_even(7));
+    return 0;
+}
+
+def is_even(int n) -> bool {
+    if (n == 0) {
+        return true;
+    }
+    return is_odd(n - 1);
+}
+
+def is_odd(int n) -> bool {
+    if (n == 0) {
+        return false;
+    }
+    return is_even(n - 1);
+}

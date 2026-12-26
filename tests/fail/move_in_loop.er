@@ -1,0 +1,10 @@
+# error: Use of moved variable a
+def take(string s) {}
+
+def main() -> int {
+    string a = "hi";
+    for (int i = 0; i < 2; i++) {
+        take(a);
+    }
+    return 0;
+}

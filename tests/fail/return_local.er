@@ -1,0 +1,7 @@
+# error: Cannot return a reference to local
+def dangle(&string s) -> &string {
+    string local = "gone";
+    return &local;
+}
+
+def main() -> int { return 0; }

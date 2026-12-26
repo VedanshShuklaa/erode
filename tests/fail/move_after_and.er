@@ -1,0 +1,9 @@
+# error: Use of moved variable a
+def take(string s) -> bool { return true; }
+
+def main() -> int {
+    string a = "hi";
+    bool b = false && take(a);
+    println(a);
+    return 0;
+}

@@ -1,0 +1,9 @@
+# error: Cannot change r while it is borrowed by s
+def main() -> int {
+    int x = 1;
+    &mut int r = &mut x;
+    &int s = &*r;
+    *r = 2;
+    println(s);
+    return 0;
+}

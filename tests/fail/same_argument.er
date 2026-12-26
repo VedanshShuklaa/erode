@@ -1,0 +1,10 @@
+# error: Cannot borrow x while it is mutably borrowed in the same expression
+def both(&mut int a, &int b) {
+    *a = *b;
+}
+
+def main() -> int {
+    int x = 1;
+    both(&mut x, &x);
+    return 0;
+}

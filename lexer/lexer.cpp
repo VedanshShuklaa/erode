@@ -6,15 +6,17 @@
 #include "lexer.h"
 
 [[noreturn]] void Lexer::error(const std::string& msg) {
-    std::cerr << "Lexer error: " << msg << std::endl;
+    std::cerr << "Lexer error: line " << line << ": " << msg << std::endl;
     std::exit(1);
 }
 
 Lexer::Lexer(const char *cur, const char *end) : cur(cur), end(end) {
     Token tok = lex();
+    tok.line = line;
     tokens.push_back(tok);
     while (tok.kind != Kind::tok_eof) {
         tok = lex();
+        tok.line = line;
         tokens.push_back(tok);
     }
 }
@@ -82,6 +84,21 @@ Token Lexer::lex_alpha() {
     if (name == "for") {
         return Token{Kind::tok_for, std::monostate{}};
     }
+    if (name == "break") {
+        return Token{Kind::tok_break, std::monostate{}};
+    }
+    if (name == "continue") {
+        return Token{Kind::tok_continue, std::monostate{}};
+    }
+    if (name == "mut") {
+        return Token{Kind::tok_mut, std::monostate{}};
+    }
+    if (name == "thread") {
+        return Token{Kind::tok_thread, std::monostate{}};
+    }
+    if (name == "spawn") {
+        return Token{Kind::tok_spawn, std::monostate{}};
+    }
     return Token{Kind::tok_identifier, name};
 }
 
@@ -125,6 +142,7 @@ Token Lexer::lex_operator() {
         {"-",  Operator::Minus},
         {"*",  Operator::Multiply},
         {"/",  Operator::Divide},
+        {"%",  Operator::Modulo},
         {"=",  Operator::Equal},
         {"!",  Operator::Not},
         {"&",  Operator::And},
@@ -177,8 +195,9 @@ Token Lexer::lex_string() {
     cur++;
     std::string value;
     while (*cur != '"' && *cur != '\0') {
-        value += *cur;
-        cur++;
+        if (*cur == '\n')
+            line++;
+        value += lex_escape();
     }
     if (*cur != '"')
         error("unterminated string");
@@ -190,12 +209,42 @@ Token Lexer::lex_char() {
     cur++;
     if (*cur == '\0')
         error("unterminated char");
-    char value = *cur;
-    cur++;
+    char value = lex_escape();
     if (*cur != '\'')
         error("unterminated char");
     cur++;
     return {Kind::tok_char_literal, value};
+}
+
+// Reads one character, turning things like \n into the real character
+char Lexer::lex_escape() {
+    char c = *cur;
+    cur++;
+    if (c != '\\')
+        return c;
+
+    char escaped = *cur;
+    cur++;
+    switch (escaped) {
+        case 'n': return '\n';
+        case 't': return '\t';
+        case '0': return '\0';
+        case '\\': return '\\';
+        case '\'': return '\'';
+        case '"': return '"';
+        default:
+            error("unknown escape sequence");
+    }
+}
+
+Token Lexer::lex_lifetime() {
+    cur++;
+    std::string name;
+    while (isalpha((unsigned char)*cur) || *cur == '_') {
+        name += *cur;
+        cur++;
+    }
+    return {Kind::tok_lifetime, name};
 }
 
 Token Lexer::lex() {
@@ -208,6 +257,9 @@ Token Lexer::lex() {
     }
     if (isdigit((unsigned char)*cur)) {
         return lex_number();
+    }
+    if (*cur == '\n') {
+        line++;
     }
     if (*cur == ' ' || *cur == '\t' || *cur == '\n' || *cur == '\r') {
         cur++;
@@ -223,6 +275,10 @@ Token Lexer::lex() {
         return lex_string();
     }
     if(*cur == '\'') {
+        // 'a' is a char but 'a without the closing quote is a lifetime
+        if (isalpha((unsigned char)cur[1]) && cur[2] != '\'') {
+            return lex_lifetime();
+        }
         return lex_char();
     }
     if(*cur == '#') {
@@ -240,6 +296,7 @@ const char* to_string(Operator op) {
         case Operator::Minus:        return "-";
         case Operator::Multiply:     return "*";
         case Operator::Divide:       return "/";
+        case Operator::Modulo:       return "%";
         case Operator::EqualEqual:   return "==";
         case Operator::NotEqual:     return "!=";
         case Operator::LessEqual:    return "<=";
@@ -375,6 +432,30 @@ void Lexer::test_lexer() {
 
             case Kind::tok_for:
                 std::cout << "FOR\n";
+                break;
+
+            case Kind::tok_break:
+                std::cout << "BREAK\n";
+                break;
+
+            case Kind::tok_continue:
+                std::cout << "CONTINUE\n";
+                break;
+
+            case Kind::tok_mut:
+                std::cout << "MUT\n";
+                break;
+
+            case Kind::tok_thread:
+                std::cout << "THREAD\n";
+                break;
+
+            case Kind::tok_spawn:
+                std::cout << "SPAWN\n";
+                break;
+
+            case Kind::tok_lifetime:
+                std::cout << "LIFETIME " << std::get<std::string>(token.value) << "\n";
                 break;
 
             case Kind::tok_eof:

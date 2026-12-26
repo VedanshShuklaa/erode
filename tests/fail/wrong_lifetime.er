@@ -1,0 +1,6 @@
+# error: Returned reference comes from y
+def pick(&'a string x, &'b string y) -> &'a string {
+    return y;
+}
+
+def main() -> int { return 0; }

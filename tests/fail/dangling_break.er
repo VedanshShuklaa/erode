@@ -1,0 +1,12 @@
+# error: x does not live long enough
+def main() -> int {
+    int y = 0;
+    &int r = &y;
+    while (true) {
+        int x = 5;
+        r = &x;
+        break;
+    }
+    println(r);
+    return 0;
+}

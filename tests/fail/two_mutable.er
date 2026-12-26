@@ -1,0 +1,8 @@
+# error: Cannot borrow x while it is mutably borrowed by a
+def main() -> int {
+    int x = 1;
+    &mut int a = &mut x;
+    &mut int b = &mut x;
+    *a = 2;
+    return 0;
+}

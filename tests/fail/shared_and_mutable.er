@@ -1,0 +1,8 @@
+# error: Cannot borrow x while it is borrowed by a
+def main() -> int {
+    int x = 1;
+    &int a = &x;
+    &mut int b = &mut x;
+    println(a);
+    return 0;
+}

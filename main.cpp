@@ -1,6 +1,7 @@
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 #include "semantics/semantic_analyzer.h"
+#include "borrow/borrow_checker.h"
 #include "codegen/codegen.h"
 
 #include <iostream>
@@ -12,7 +13,9 @@ void printUsage(const char* prog) {
               << "  " << prog << " <input_file> test-lexer\n"
               << "  " << prog << " <input_file> test-parser\n"
               << "  " << prog << " <input_file> test-semantics\n"
+              << "  " << prog << " <input_file> test-borrow\n"
               << "  " << prog << " <input_file> codegen\n"
+              << "  " << prog << " <input_file> output\n"
               << "  " << prog << " <input_file> full\n";
 }
 
@@ -36,10 +39,6 @@ int main(int argc, char* argv[]) {
         std::istreambuf_iterator<char>()
     );
     content.push_back('\0');
-
-    std::error_code EC;
-    llvm::raw_fd_ostream out("output.ll", EC);
-    
 
     try {
         Lexer lexer(content.c_str(), content.c_str() + content.size());
@@ -68,6 +67,14 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 
+        BorrowChecker borrowChecker;
+        borrowChecker.checkProgram(program.get());
+
+        if (mode == "test-borrow") {
+            std::cout << "Borrow check successful!\n";
+            return 0;
+        }
+
         CodeGen* codegen = new CodeGen();
         codegen->generate(program.get());
 
@@ -83,6 +90,12 @@ int main(int argc, char* argv[]) {
         }
 
         if(mode == "output") {
+            std::error_code EC;
+            llvm::raw_fd_ostream out("output.ll", EC);
+            if (EC) {
+                std::cerr << "Failed to open output.ll: " << EC.message() << "\n";
+                return 1;
+            }
             codegen->getModule()->print(out, nullptr);
             return 0;
         }

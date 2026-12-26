@@ -1,0 +1,16 @@
+# expect: hello from C
+# expect: 5
+# expect: copied
+extern int puts(&string s);
+extern int abs(int n);
+extern string strdup(&string s);
+
+def main() -> int {
+    string s = "hello from C";
+    puts(&s);
+    println(abs(-5));
+    string word = "copied";
+    string copy = strdup(&word);
+    println(copy);
+    return 0;
+}

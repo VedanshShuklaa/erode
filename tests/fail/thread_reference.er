@@ -1,0 +1,9 @@
+# error: Cannot pass a reference to a thread
+def work(&int n) {}
+
+def main() -> int {
+    int x = 1;
+    thread t = spawn work(&x);
+    join(t);
+    return 0;
+}
